@@ -2,7 +2,7 @@
 
 import { useState, FormEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { setAuthToken, setUser, getAuthToken, getUser } from '@/lib/auth';
+import { setAuthToken, setUser } from '@/lib/auth';
 import { loginUser } from '@/lib/apiService';
 
 export default function LoginPage() {
@@ -12,27 +12,14 @@ export default function LoginPage() {
   const [captcha, setCaptcha] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  
+
   // Generate CAPTCHA numbers only on client side to avoid hydration mismatch
   const [num1, setNum1] = useState(0);
   const [num2, setNum2] = useState(0);
 
-  // Check if user is already logged in
-  useEffect(() => {
-    const token = getAuthToken();
-    if (token) {
-      const userData = getUser();
-      if (userData?.role === 'EMPLOYEE') {
-        router.replace('/employee/dashboard');
-      } else {
-        router.replace('/dashboard');
-      }
-    } else {
-      setIsCheckingAuth(false);
-    }
-  }, [router]);
-
+  // Middleware already redirects authenticated users away from /login.
+  // No client-side auth check needed here — avoids redirect loops when
+  // the token exists but is expired/invalid (middleware clears it server-side).
   useEffect(() => {
     // Generate random numbers only on client side
     setNum1(Math.floor(Math.random() * 10) + 1);
@@ -77,18 +64,6 @@ export default function LoginPage() {
     }
   };
 
-  // Show loading spinner while checking authentication
-  if (isCheckingAuth) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-teal-900 via-teal-800 to-teal-700 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto"></div>
-          <p className="text-white mt-4">Checking authentication...</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-teal-900 via-teal-800 to-teal-700 flex items-center justify-center px-4">
       <div className="bg-white p-8 rounded-xl shadow-2xl w-full max-w-sm border border-teal-200">
@@ -118,6 +93,7 @@ export default function LoginPage() {
               required
               className="w-full px-3 h-10 border border-teal-200 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-gray-900 text-sm transition-all duration-200"
               placeholder="admin@gmail.com"
+              suppressHydrationWarning
             />
           </div>
 
@@ -133,6 +109,7 @@ export default function LoginPage() {
               required
               className="w-full px-3 h-10 border border-teal-200 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-gray-900 text-sm transition-all duration-200"
               placeholder="Enter your password"
+              suppressHydrationWarning
             />
           </div>
 
@@ -149,6 +126,7 @@ export default function LoginPage() {
               className="w-full px-3 h-10 border border-teal-200 rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent text-gray-900 text-sm transition-all duration-200"
               placeholder="Enter the answer"
               disabled={num1 === 0 || num2 === 0}
+              suppressHydrationWarning
             />
           </div>
 
